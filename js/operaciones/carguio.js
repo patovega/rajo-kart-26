@@ -3,6 +3,7 @@
 import { mundo as M, setWorldPose } from '../mundo.js';
 import { LANE, TAU, WR } from '../config/diseno.js';
 import { CAMINOS_DWG, PISOS_DWG } from '../datos/terreno_dwg.js';
+import { aplanarBahia } from '../terreno/malla3d.js';
 import { hash, sdPoly, sm01 } from '../comun/mates.js';
 import { addPlates, lam, rockGeo } from '../modelos/materiales.js';
 import { CAEX_PLATE, nextCaexId, protoOnc } from '../modelos/camiones.js';
@@ -90,11 +91,12 @@ const TOLVA_C = 2.2;      // centro de la tolva: 2,2 m detrás del origen del ca
 function mkLoadZone(x, z, fx, fz, num, phOff) {      // pala de cables cargando en su frente con un camión a cada lado (alterna)
   M.OBST.push({ x, z, r: 10 }); const sv = buildShovel(num); sv.g.position.set(x, M.H(x, z), z); sv.g.rotation.y = Math.atan2(fx, fz); M.scene.add(sv.g); sv.swing = 1;
   const L = { sv, trucks: [], last: 0, off: phOff };
-  dumpTune(sv, M.H);
+  dumpTune(sv, M.H); const h0 = M.H(x, z);
   for (const k of [0, 1]) {      // cada camión con el centro de su tolva bajo el balde (k = 0: lado al que gira con swing 1)
     sv.swing = k ? -1 : 1; shovelPose(sv, 4.0); sv.g.updateMatrixWorld(true); const bp = sv.bucket.getWorldPosition(new THREE.Vector3());
-    const qx = bp.x - fx * TOLVA_C, qz = bp.z - fz * TOLVA_C, mesh = protoOnc.clone(true), pile = makePile(); mesh.add(pile);
-    addPlates(mesh, nextCaexId(), CAEX_PLATE.f, CAEX_PLATE.r, CAEX_PLATE.s); M.scene.add(mesh); setWorldPose(mesh, qx, qz, -fx, -fz); M.OBST.push({ x: qx, z: qz, r: 8 });      // de cola al frente
+    const qx = bp.x - fx * TOLVA_C, qz = bp.z - fz * TOLVA_C; aplanarBahia(qx, qz, 9, 8, h0);      // bahía: plano a la cota de la pala, con transición
+    const mesh = protoOnc.clone(true), pile = makePile(); mesh.add(pile);
+    addPlates(mesh, nextCaexId(), CAEX_PLATE.f, CAEX_PLATE.r, CAEX_PLATE.s); M.scene.add(mesh); setWorldPose(mesh, qx, qz, -fx, -fz, 3.2); M.OBST.push({ x: qx, z: qz, r: 8 });      // de cola al frente
     const fill = k ? 0.6 : 0.2; pile.scale.y = 0.05 + 0.95 * fill; L.trucks.push({ pile, fill });
   }
   OPS.LZ.push(L);
@@ -235,7 +237,7 @@ function buildOps() {
         for (let k = 0; k < 110; k++) { const a = k * 2.39, d = (k % 14) * 0.68, yd = d <= 4 ? 5.2 : Math.max(0, (9.5 - d) / 5.5) * 5.2, r = new THREE.Mesh(rockGeo, new THREE.MeshLambertMaterial({ color: [0x7a6f62, 0x8a7c6a, 0x5f584f, 0x9a8c78][k % 4], flatShading: true })), sc = 0.7 + 0.35 * (k % 5);
           r.scale.set(sc, sc * 0.75, sc); r.position.set(hx + Math.cos(a) * d, hy + yd + 0.2, hz + Math.sin(a) * d); r.rotation.set(k, k * 1.7, 0); M.scene.add(r); } }
       S.g.position.set(Q.x, M.H(Q.x, Q.z) + 2.0, Q.z); S.g.rotation.y = Math.atan2(Q.fx, Q.fz); M.scene.add(S.g); M.OBST.push({ x: Q.x, z: Q.z, r: 9 });
-      const t = { x: Q.x - Q.fx * 2.2 + tx * 12.9, z: Q.z - Q.fz * 2.2 + tz * 12.9 }, mesh = protoOnc.clone(true), pile = makePile(); mesh.add(pile); addPlates(mesh, nextCaexId(), CAEX_PLATE.f, CAEX_PLATE.r, CAEX_PLATE.s); M.scene.add(mesh); setWorldPose(mesh, t.x, t.z, -Q.fx, -Q.fz); M.OBST.push({ x: t.x, z: t.z, r: 8 });
+      const t = { x: Q.x - Q.fx * 2.2 + tx * 12.9, z: Q.z - Q.fz * 2.2 + tz * 12.9 }, mesh = protoOnc.clone(true), pile = makePile(); mesh.add(pile); addPlates(mesh, nextCaexId(), CAEX_PLATE.f, CAEX_PLATE.r, CAEX_PLATE.s); M.scene.add(mesh); setWorldPose(mesh, t.x, t.z, -Q.fx, -Q.fz, 3.2); M.OBST.push({ x: t.x, z: t.z, r: 8 });
       const chorro = new THREE.Group(), cg = new THREE.BoxGeometry(0.35, 0.35, 0.35), cm = [new THREE.MeshLambertMaterial({ color: 0x6b5a45 }), new THREE.MeshLambertMaterial({ color: 0x8a7660 }), new THREE.MeshLambertMaterial({ color: 0x4f4439 })]; for (let i = 0; i < 70; i++) { const m = new THREE.Mesh(cg, cm[i % 3]); m.scale.setScalar(0.6 + 0.9 * hash(i, 9)); chorro.add(m); } chorro.visible = false; M.scene.add(chorro);      // chorro de material que cae del balde al camión al descargar
       OPS.HYD = { S, pile, chorro, fill: 0.3, prev: 0 }; hydPose(S, 0, 5.3, -4.6, -0.2, 0); frontRocks(Q, 77); } }
   if (!F7B) { const MK = PISOS_DWG.find(p => p.marca), F = front(MK, 0) || front(FONDO, 2); if (F) pala(F, '5', 1.2, 'fondo'); }      // pala 5: en el frente de carguío de la terraza marcada (junto a la perforadora 403); si no hay, en el fondo
