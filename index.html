@@ -108,6 +108,10 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tb.on{background:var(--amber);color:#241a10}
 #tl{left:12px} #tr{left:88px} #tu{right:12px} #td{right:88px}
 
+#cargando{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#1c1713;color:#f6ede2;font:700 20px/1.3 system-ui,sans-serif;text-align:center;padding:16px}
+#cargando .sp{width:54px;height:54px;border-radius:50%;border:6px solid rgba(255,255,255,.18);border-top-color:#f2a516;animation:cargaGira 1s linear infinite}
+#cargando small{display:block;font-weight:500;font-size:14px;color:#bfae9b;margin-top:4px}
+@keyframes cargaGira{to{transform:rotate(360deg)}}
 .overlay{position:fixed;inset:0;display:flex;background:rgba(20,14,8,.58);padding:16px;overflow:auto;touch-action:auto;-webkit-overflow-scrolling:touch}
 .overlay[hidden]{display:none}
 .card{background:var(--panel);color:var(--panel-fg);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:520px;width:100%;margin:auto}
@@ -163,6 +167,9 @@ body.tilt-on #wheel{left:calc(12px + env(safe-area-inset-left,0px));right:auto;b
 </style>
 </head>
 <body>
+<div id="cargando" role="status" aria-live="polite"><div class="sp"></div><div><span id="cargandoTxt">Cargando el rajo y los equipos…</span><small>Esto toma unos segundos</small></div></div>
+<script>window.addEventListener('error',function(e){var t=document.getElementById('cargandoTxt');if(t&&!e.target.src&&!e.target.href)t.textContent='No se pudo cargar el juego. Recarga la página (Ctrl+F5).';},true);</script>
+
 <canvas id="gl"></canvas>
 
 <div id="hud" hidden>

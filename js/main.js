@@ -38,6 +38,8 @@ function loop(now) {
   updateVisuals(dt); updateHud();
   renderer.render(scene, camera);
   capturaPendiente();
+  if (cargandoEl) { cargandoEl.remove(); cargandoEl = null; }      // primer cuadro dibujado: ya se puede mostrar el menú de inicio
 }
+let cargandoEl = document.getElementById('cargando');
 resetGame(); G.camSnap = true;
 requestAnimationFrame(loop);
