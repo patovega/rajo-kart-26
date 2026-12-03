@@ -27,6 +27,6 @@ function audioStart() {      // el contexto de audio solo se puede crear tras un
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
   if (ac && ac.state === 'suspended') ac.resume();
 }
-function motorRpm(v) { if (eng) eng.frequency.value = 46 + v * 9; }      // el motor sube de tono con la velocidad (m/s)
+function motorRpm(v) { if (eng && Number.isFinite(v)) eng.frequency.value = 46 + v * 9; }      // el motor sube de tono con la velocidad (m/s)
 
 export { SND, beep, startEngine, stopEngine, audioStart, motorRpm };

@@ -6,6 +6,7 @@ import { lam } from '../modelos/materiales.js';
 import { paso } from '../comun/pasos.js';
 import { CELL, GD, GH, GNX, GNZ, GP, GR, GX0, GZ0 } from './alturas.js';
 import { scene } from '../escena.js';
+const terrenoMalla = { geo: null, col: null };      // la malla 3D, para poder aplanar bahías después de armarla
 const sm = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
 
 paso('terreno: malla 3D con colores', () => {
@@ -40,7 +41,7 @@ paso('terreno: malla 3D con colores', () => {
     const a = iz * GNX + ix, b = a + 1, c3 = a + GNX, d = c3 + 1;
     idx[o++] = a; idx[o++] = c3; idx[o++] = b; idx[o++] = b; idx[o++] = c3; idx[o++] = d;
   }
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry(); terrenoMalla.geo = g; terrenoMalla.col = col;
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
@@ -55,4 +56,17 @@ paso('terreno: malla 3D con colores', () => {
   }
 });
 
-export {  };
+// Bahía de carguío: deja plano a la cota h un círculo de radio r alrededor de (x, z) (corta la pared o rellena) con una transición de rt metros, y actualiza la malla 3D y GH.
+function aplanarBahia(x, z, r, rt, h) {
+  const g = terrenoMalla.geo; if (!g) return; const pos = g.attributes.position, col = g.attributes.color, R = r + rt, gris = new THREE.Color(0x6f675c);
+  const i0 = Math.max(0, Math.floor((x - R - GX0) / CELL)), i1 = Math.min(GNX - 1, Math.ceil((x + R - GX0) / CELL)), j0 = Math.max(0, Math.floor((z - R - GZ0) / CELL)), j1 = Math.min(GNZ - 1, Math.ceil((z + R - GZ0) / CELL));
+  for (let iz = j0; iz <= j1; iz++) for (let ix = i0; ix <= i1; ix++) {
+    const d = Math.hypot(GX0 + ix * CELL - x, GZ0 + iz * CELL - z); if (d >= R) continue;
+    const i = iz * GNX + ix, w = d <= r ? 1 : 1 - sm((d - r) / rt);
+    GH[i] += (h - GH[i]) * w; pos.setY(i, GH[i]);
+    if (w > 0.5 && !GR[i]) { const k = 0.88 + 0.2 * hash(ix, iz); col.setXYZ(i, gris.r * k, gris.g * k, gris.b * k); }
+  }
+  pos.needsUpdate = true; col.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+}
+
+export { aplanarBahia };

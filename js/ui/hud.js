@@ -66,7 +66,7 @@ function updateHud() {
 
   if (G.mode !== 'play') return;
   el.auth.hidden = G.modo !== 'route';      // ningún modo pide autorización
-  { const vz = $('veloz'); if (vz) vz.style.opacity = G.modo === 'kart' ? Math.max(0, Math.min(0.85, (kmh - 55) / 55)) : 0; }      // líneas de velocidad en el kart
+  { const vz = $('veloz'); if (vz) vz.style.opacity = 0; }      // líneas de velocidad: desactivadas
   const tg = findTarget(), na = nearAuth();
   if (tg) { el.auth.disabled = false; el.auth.className = ''; el.auth.innerHTML = 'Solicitar autorización<span class="kbk"> (0 / Espacio)</span><small>' + (tg.t.kind === 'moto' ? 'Motoniveladora' : 'CAEX-' + pad(tg.t.id)) + ' · a ' + Math.max(0, Math.round(tg.d - 8.5)) + ' m</small>'; }
   else if (na) { el.auth.disabled = true; el.auth.className = 'done'; el.auth.innerHTML = 'Autorizado<small>' + (na.t.kind === 'moto' ? 'Pasa por la derecha, lejos del cordón' : 'Adelanta por la derecha') + '</small>'; }

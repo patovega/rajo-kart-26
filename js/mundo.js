@@ -14,10 +14,17 @@ export const mundo = {
   GATE: null,        // portón de la Rampa Sur entre dos postes pasacables (lo deja buildPowerLine)
 };
 const _look = new THREE.Vector3();
-function setWorldPose(mesh, x, z, dx, dz) {
-  const y = mundo.H(x, z) + 0.1; mesh.position.set(x, y, z);
+// semiAncho > 0 (equipos anchos, p. ej. un CAEX en la orilla de un banco): además de la pendiente a lo largo, se inclina de lado según el terreno bajo las ruedas, para que no quede flotando.
+function setWorldPose(mesh, x, z, dx, dz, semiAncho = 0) {
+  let y = mundo.H(x, z) + 0.1, roll = 0;
+  if (semiAncho > 0) {
+    const n = Math.hypot(dx, dz) || 1, px = -dz / n, pz = dx / n, hA = mundo.H(x - px * semiAncho, z - pz * semiAncho), hB = mundo.H(x + px * semiAncho, z + pz * semiAncho);      // hA: lado +x local; hB: lado -x local
+    y = (hA + hB) / 2 + 0.1; roll = Math.atan((hA - hB) / (2 * semiAncho));
+  }
+  mesh.position.set(x, y, z);
   const sl = (mundo.H(x + dx * 3, z + dz * 3) - mundo.H(x - dx * 3, z - dz * 3)) / 6;
   _look.set(x + dx, y + sl, z + dz); mesh.lookAt(_look);
+  if (roll) mesh.rotateZ(roll);
 }
 
 export { setWorldPose };
