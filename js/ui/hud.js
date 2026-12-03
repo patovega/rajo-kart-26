@@ -1,6 +1,6 @@
 // HUD: velocímetro, metros, tiempo, adelantamientos, botón de autorización, fichas de aviso y pitidos (updateHud).
 import { CRASH_U, FOLLOW_DIST, REQ_RANGE, TAU } from '../config/diseno.js';
-import { GEO_ZONES, L, START_S, slickNow } from '../terreno/construir.js';
+import { L, START_S, slickNow } from '../terreno/construir.js';
 import { fmt, pad } from '../comun/texto.js';
 import { G, P, oncs, pickup, rocasPista, trucks } from '../juego/estado.js';
 import { $, el } from './dom.js';
@@ -88,7 +88,6 @@ function updateHud() {
   else if (kmh >= 56) A('vel', 'SIGN:60', '', 'Cerca del límite', 'warn');
   { const mn = trucks.find(t => t.kind === 'moto' && t.s - P.s > -12 && t.s - P.s < 160); if (mn) A('moto', '🚜', Math.max(0, Math.round(mn.s - P.s - 9.8)) + ' m', mn.auth ? 'Pasa por la derecha' : 'Motoniveladora', 'warn'); }
   if (slickNow(P.s) > 0.3) A('mojado', '💧', '', 'Piso mojado', 'warn');
-  { const zn = GEO_ZONES.find(z => P.s > z.a - 110 && P.s < z.b); if (zn) A('zona', '⛰', P.s < zn.a ? Math.round(zn.a - P.s) + ' m' : '', 'Riesgo geotécnico', 'warn'); }      // aviso 110 m antes y mientras dura cada tramo de riesgo
   if (G.wrongT > 1.5) A('pista', '↩', '', 'Tu pista', 'bad');
   else if (oncNear) A('contra', '🚗', '', 'En contra', 'bad');
   al.sort((a, b) => (b.sev === 'bad') - (a.sev === 'bad'));

@@ -9,6 +9,7 @@ import { buildGeotecnia } from './operaciones/geotecnia.js';
 import { buildSuperficie } from './operaciones/superficie.js';
 import { G, OBST, P } from './juego/estado.js';
 import { buscarPartidaLibre } from './juego/libre.js';
+import { registrarLejanos, updateLejanos } from './juego/lejanos.js';
 import { updateVisuals } from './juego/animacion.js';
 import { resetGame, step } from './juego/reglas.js';
 import { liveTick } from './ui/ranking.js';
@@ -20,11 +21,14 @@ import './ui/teclado.js';      // solo registra los oyentes del teclado y los bo
 
 /* ───────────── Mundo: operaciones mineras, cables y superficie (js/operaciones). Aquí solo se llena el mundo compartido y se corren los pasos ───────────── */
 Object.assign(M, { scene, H, inPit, frame, L, CAEX_LANE, OBST, GD, GR, GX0, GZ0, GNX, GNZ, CELL, PLAT, PITC });      // lo que las operaciones necesitan del mundo
+const antesMundo = new Set(scene.children);      // para registrar solo lo que arman los pasos de abajo
 paso('operaciones: canchas de perforación, palas cargando y dozers en los pisos reales', () => { buildDrills(); buildOps(); });
 paso('cables: SEM 6, subestaciones, portón de la rampa y cables de las palas', () => { buildPowerLine(); buildCable2(); });
 paso('geotecnia: radares, estaciones totales, zonas de riesgo, cuñas y pretiles del plano', buildGeotecnia);
 paso('superficie: domo mirador y camiones estacionados', buildSuperficie);
 paso('partida libre: punto de salida en el piso de la fase 7', () => { G.FREE0 = buscarPartidaLibre(); });      // necesita los equipos (OBST) y el portón (M.GATE)
+
+registrarLejanos(scene.children.filter(o => !antesMundo.has(o)));      // los equipos del mundo lejos de la camioneta no se dibujan
 
 /* ───────────── Bucle ───────────── */
 let last = performance.now();
@@ -35,7 +39,7 @@ function loop(now) {
   if (G.mode === 'play' && !pantalla.rotBlocked) step(dt);      // en vertical (celular) el juego queda en pausa
   if (G.mode === 'menu') { P.s = START_S; P.u = START_U0; if (G.FREE0 && G.free) Object.assign(G.free, G.FREE0); }
   if (G.mode === 'play') liveTick(dt);
-  updateVisuals(dt); updateHud();
+  updateLejanos(dt); updateVisuals(dt); updateHud();
   renderer.render(scene, camera);
   capturaPendiente();
   if (cargandoEl) { cargandoEl.remove(); cargandoEl = null; }      // primer cuadro dibujado: ya se puede mostrar el menú de inicio
